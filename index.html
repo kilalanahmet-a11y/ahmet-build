@@ -1,79 +1,418 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ahmet Build — Anında Yayınlama</title>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; min-height: 100vh; }
-    #viewer { width: 100vw; height: 100vh; border: none; display: none; background: #fff; }
-    .home { max-width: 760px; margin: 0 auto; padding: 40px 20px; }
-    h1 { font-size: 28px; color: #38bdf8; margin-bottom: 10px; }
-    p { color: #94a3b8; line-height: 1.6; margin-bottom: 18px; }
-    textarea { width: 100%; height: 260px; background: #1e293b; color: #e2e8f0; border: 1px solid #334155; border-radius: 10px; padding: 14px; font-family: monospace; font-size: 13px; margin-bottom: 14px; }
-    .row { display: flex; gap: 10px; flex-wrap: wrap; }
-    button { background: #2563eb; color: #fff; border: none; padding: 12px 20px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
-    button.sec { background: #10b981; }
-    #out { margin-top: 16px; padding: 12px; background: #1e293b; border-radius: 8px; word-break: break-all; display: none; font-size: 13px; color: #34d399; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GizliMesaj — P2P Messenger</title>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+:root{--bg:#f0f2f5;--panel:#fff;--border:#e4e6eb;--text:#050505;--muted:#65676b;--blue:#0084ff;--blue2:#006aff;--bubble-in:#e4e6eb;--hover:#f2f3f5;--danger:#e41e3f;--ok:#31a24c}
+body.dark{--bg:#18191a;--panel:#242526;--border:#3a3b3c;--text:#e4e6eb;--muted:#b0b3b8;--bubble-in:#3a3b3c;--hover:#3a3b3c}
+*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+body{background:var(--bg);color:var(--text);height:100vh;display:flex;overflow:hidden}
+.app{display:flex;width:100%;height:100%}
+.sidebar{width:320px;background:var(--panel);border-right:1px solid var(--border);display:flex;flex-direction:column}
+.sb-top{padding:14px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:8px}
+.brand{font-weight:700;font-size:18px;display:flex;align-items:center;gap:8px}
+.badge{font-size:11px;background:rgba(49,162,76,.15);color:var(--ok);padding:2px 8px;border-radius:99px;font-weight:600}
+.icon-btn{background:var(--hover);border:none;color:var(--text);width:34px;height:34px;border-radius:50%;cursor:pointer;display:grid;place-items:center;font-size:16px}
+.icon-btn:hover{filter:brightness(.92)}
+.sb-peer{padding:10px 16px;border-bottom:1px solid var(--border);font-size:12px;display:flex;flex-direction:column;gap:6px}
+.peer-row{display:flex;align-items:center;justify-content:space-between;gap:6px;background:var(--bg);padding:6px 10px;border-radius:8px}
+.peer-row code{font-family:monospace;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mini-btn{background:var(--blue);color:#fff;border:none;padding:4px 9px;border-radius:6px;font-size:11px;cursor:pointer;font-weight:600}
+.search-box{padding:10px 16px;display:flex;gap:6px}
+.search-box input,.connect-box input{width:100%;padding:8px 12px;border-radius:20px;border:1px solid var(--border);background:var(--bg);color:var(--text);outline:none;font-size:13px}
+.connect-box{padding:0 16px 10px;display:flex;gap:6px}
+.chat-list{flex:1;overflow-y:auto;padding:4px 8px}
+.chat-item{display:flex;align-items:center;gap:10px;padding:10px;border-radius:10px;cursor:pointer}
+.chat-item:hover,.chat-item.active{background:var(--hover)}
+.avatar{width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,var(--blue),#a033ff);color:#fff;display:grid;place-items:center;font-weight:700;flex-shrink:0}
+.chat-meta{flex:1;min-width:0}
+.chat-name{font-weight:600;font-size:14px;display:flex;justify-content:space-between}
+.chat-prev{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.main{flex:1;display:flex;flex-direction:column;background:var(--panel)}
+.chat-head{padding:12px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.head-left{display:flex;align-items:center;gap:10px}
+.head-actions{display:flex;gap:8px;align-items:center}
+.messages{flex:1;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:10px;background:var(--bg)}
+.msg{max-width:70%;padding:9px 14px;border-radius:18px;font-size:14px;line-height:1.4;word-wrap:break-word;position:relative}
+.msg.me{align-self:flex-end;background:linear-gradient(135deg,var(--blue),var(--blue2));color:#fff;border-bottom-right-radius:4px}
+.msg.them{align-self:flex-start;background:var(--bubble-in);color:var(--text);border-bottom-left-radius:4px}
+.msg-time{font-size:10px;opacity:.75;margin-top:4px;text-align:right}
+.msg media,.msg audio,.msg video,.msg img{max-width:260px;border-radius:12px;margin-top:4px;display:block}
+.composer{padding:12px 16px;border-top:1px solid var(--border);display:flex;align-items:center;gap:8px;background:var(--panel)}
+.composer input[type=text]{flex:1;padding:10px 14px;border-radius:20px;border:1px solid var(--border);background:var(--bg);color:var(--text);outline:none;font-size:14px}
+.rec-active{background:var(--danger)!important;color:#fff!important;animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.6}}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;place-items:center;z-index:50;padding:16px}
+.modal-bg.open{display:grid}
+.modal{background:var(--panel);color:var(--text);width:100%;max-width:440px;border-radius:14px;padding:20px;box-shadow:0 10px 30px rgba(0,0,0,.3);display:flex;flex-direction:column;gap:12px}
+.modal h3{font-size:17px}
+.field{display:flex;flex-direction:column;gap:4px;font-size:13px}
+.field input,.field select{padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text)}
+.row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.btn{padding:8px 14px;border-radius:8px;border:none;cursor:pointer;font-weight:600;font-size:13px}
+.btn-primary{background:var(--blue);color:#fff}
+.btn-danger{background:var(--danger);color:#fff}
+.btn-ghost{background:var(--hover);color:var(--text)}
+.call-overlay{position:fixed;inset:0;background:#111;color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;z-index:60}
+.call-overlay.open{display:flex}
+.videos{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.videos video{width:300px;max-width:90vw;border-radius:12px;background:#000;border:2px solid #333}
+@media(max-width:720px){.sidebar{width:100%;position:absolute;inset:0;z-index:20}.sidebar.hide{display:none}}
+</style>
 </head>
 <body>
-  <iframe id="viewer" sandbox="allow-scripts allow-forms allow-modals allow-popups allow-same-origin"></iframe>
-  <div id="home" class="home">
-    <h1>Ahmet Build — Anında Web Yayınlayıcı</h1>
-    <p>HTML/CSS/JS kodunu aşağıya yapıştırıp tek tıkla paylaşılabilir bağlantı üretebilir veya Ahmet Build uygulamasından gelen <code>#site=</code> bağlantılarını doğrudan açabilirsin.</p>
-    <textarea id="code" placeholder="<!DOCTYPE html><html><body><h1>Merhaba Ahmet Build!</h1></body></html>"></textarea>
-    <div class="row">
-      <button onclick="publishLink()">Paylaşım Bağlantısı Üret</button>
-      <button class="sec" onclick="previewNow()">Hemen Önizle</button>
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="sb-top">
+      <div class="brand">🔒 GizliMesaj <span class="badge">Yedekleme Yok</span></div>
+      <div style="display:flex;gap:6px">
+        <button class="icon-btn" title="Tema" onclick="toggleTheme()">🌓</button>
+        <button class="icon-btn" title="Hesap & Gizlilik" onclick="openSettings()">⚙️</button>
+      </div>
     </div>
-    <div id="out"></div>
+    <div class="sb-peer">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <span id="accBadge">Mod: Sadece Bu Cihaz</span>
+        <span id="peerStatus" style="color:var(--muted)">P2P bağlanıyor...</span>
+      </div>
+      <div class="peer-row">
+        <code id="myPeerId">Kimlik alınıyor...</code>
+        <button class="mini-btn" onclick="copyPeerId()">Kopyala</button>
+      </div>
+    </div>
+    <div class="search-box">
+      <input type="text" id="searchInput" placeholder="Sohbet veya mesaj ara..." oninput="renderChatList();renderMessages()">
+    </div>
+    <div class="connect-box">
+      <input type="text" id="targetPeerInput" placeholder="Arkadaş Peer ID yapıştır...">
+      <button class="mini-btn" onclick="addPeerChat()">Bağlan</button>
+    </div>
+    <div class="chat-list" id="chatList"></div>
+  </aside>
+
+  <main class="main">
+    <div class="chat-head">
+      <div class="head-left">
+        <button class="icon-btn" onclick="document.getElementById('sidebar').classList.toggle('hide')">☰</button>
+        <div class="avatar" id="activeAvatar">K</div>
+        <div>
+          <div id="activeName" style="font-weight:700;font-size:15px">Kendim (Notlar & Test)</div>
+          <div id="activeSub" style="font-size:12px;color:var(--muted)">Yalnızca bu cihazda saklanır</div>
+        </div>
+      </div>
+      <div class="head-actions">
+        <button class="icon-btn" title="Sesli Arama" onclick="startCall(false)">📞</button>
+        <button class="icon-btn" title="Görüntülü Arama" onclick="startCall(true)">📹</button>
+      </div>
+    </div>
+
+    <div class="messages" id="messages"></div>
+
+    <div class="composer">
+      <input type="file" id="fileInput" hidden accept="image/*,audio/*,video/*" onchange="handleFile(this.files[0])">
+      <button class="icon-btn" title="Ses/Video/Görsel Ekle" onclick="document.getElementById('fileInput').click()">📎</button>
+      <button class="icon-btn" id="micBtn" title="Sesli Mesaj Kaydet" onclick="toggleAudioRec()">🎙️</button>
+      <button class="icon-btn" id="camBtn" title="Video Mesaj Kaydet" onclick="toggleVideoRec()">🎥</button>
+      <input type="text" id="msgInput" placeholder="Mesaj yaz..." onkeydown="if(event.key==='Enter')sendText()">
+      <button class="mini-btn" style="padding:9px 14px;border-radius:20px" onclick="sendText()">Gönder</button>
+    </div>
+  </main>
+</div>
+
+<div class="modal-bg" id="settingsModal">
+  <div class="modal">
+    <h3>🔒 Gizlilik, Hesap & Kalite</h3>
+    <p style="font-size:12px;color:var(--muted)">Bu uygulamada <b>sunucu yedeklemesi yoktur</b>. Tüm sohbetler yalnızca bu cihazda tutulur. İstersen isteğe bağlı yerel şifreli hesap oluşturabilirsin.</p>
+    <div class="field">
+      <label>Ses / Video Kalitesi (Cihaz Donanımına Göre)</label>
+      <select id="qualitySelect" onchange="saveQuality()">
+        <option value="auto">Cihaz Varsayılanı (Otomatik)</option>
+        <option value="high">Yüksek Kalite (48kHz Ses / HD Video)</option>
+        <option value="low">Veri Tasarrufu</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>İsteğe Bağlı Şifreli Hesap (Kullanıcı Adı)</label>
+      <input type="text" id="authUser" placeholder="Örn: ahmet">
+    </div>
+    <div class="field">
+      <label>Parola (AES-GCM Yerel Şifreleme)</label>
+      <input type="password" id="authPass" placeholder="Parolanızı girin">
+    </div>
+    <div class="row">
+      <button class="btn btn-primary" onclick="loginOrRegister()">Giriş / Hesap Oluştur</button>
+      <button class="btn btn-ghost" onclick="useGuestMode()">Misafir Modu</button>
+    </div>
+    <hr style="border:none;border-top:1px solid var(--border)">
+    <div class="row" style="justify-content:space-between">
+      <button class="btn btn-danger" onclick="wipeAllData()">Tüm Verileri Yok Et</button>
+      <button class="btn btn-ghost" onclick="closeSettings()">Kapat</button>
+    </div>
   </div>
-  <script>
-    function toBase64Utf8(str) {
-      const bytes = new TextEncoder().encode(str);
-      let bin = '';
-      bytes.forEach(b => bin += String.fromCharCode(b));
-      return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+</div>
+
+<div class="call-overlay" id="callOverlay">
+  <h3 id="callTitle">Arama...</h3>
+  <div class="videos">
+    <video id="localVideo" autoplay muted playsinline></video>
+    <video id="remoteVideo" autoplay playsinline></video>
+  </div>
+  <button class="btn btn-danger" onclick="endCall()">Aramayı Sonlandır</button>
+</div>
+
+<script>
+const STORAGE_KEY_PREFIX = 'gizm_v1_';
+let currentAccount = 'guest';
+let cryptoKey = null;
+let state = {
+  chats: { self: { id: 'self', name: 'Kendim (Notlar & Test)', sub: 'Kendini ara veya yerel not bırak', messages: [] } },
+  activeChat: 'self',
+  quality: 'auto'
+};
+let peer = null, conns = {}, activeCall = null, localStream = null;
+let mediaRec = null, recChunks = [], recType = null;
+
+function initPeer() {
+  peer = new Peer({ config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] } });
+  peer.on('open', id => {
+    document.getElementById('myPeerId').textContent = id;
+    document.getElementById('peerStatus').textContent = 'P2P Hazır';
+    document.getElementById('peerStatus').style.color = 'var(--ok)';
+  });
+  peer.on('connection', conn => setupConn(conn));
+  peer.on('call', async call => {
+    if (!confirm(call.peer + ' sizi arıyor. Yanıtla?')) return call.close();
+    try {
+      localStream = await navigator.mediaDevices.getUserMedia(getMediaConstraints(true));
+      document.getElementById('localVideo').srcObject = localStream;
+      document.getElementById('callTitle').textContent = call.peer + ' ile görüşme';
+      document.getElementById('callOverlay').classList.add('open');
+      activeCall = call;
+      call.answer(localStream);
+      call.on('stream', rs => { document.getElementById('remoteVideo').srcObject = rs; });
+      call.on('close', endCall);
+    } catch (e) { alert('Mikrofon/Kamera izni alınamadı: ' + e.message); }
+  });
+}
+
+function getMediaConstraints(video) {
+  const q = state.quality;
+  const audio = q === 'high' ? { echoCancellation: true, noiseSuppression: true, sampleRate: 48000 } : true;
+  if (!video) return { audio, video: false };
+  const vid = q === 'high' ? { width: 1280, height: 720 } : q === 'low' ? { width: 480, height: 360 } : true;
+  return { audio, video: vid };
+}
+
+function setupConn(conn) {
+  conns[conn.peer] = conn;
+  if (!state.chats[conn.peer]) {
+    state.chats[conn.peer] = { id: conn.peer, name: 'Kişi (' + conn.peer.slice(0, 6) + ')', sub: 'P2P Bağlı', messages: [] };
+  }
+  conn.on('data', data => {
+    if (!state.chats[conn.peer]) state.chats[conn.peer] = { id: conn.peer, name: 'Kişi (' + conn.peer.slice(0, 6) + ')', sub: 'P2P Bağlı', messages: [] };
+    state.chats[conn.peer].messages.push({ ...data, me: false });
+    saveState(); renderChatList(); renderMessages();
+  });
+  saveState(); renderChatList();
+}
+
+function addPeerChat() {
+  const id = document.getElementById('targetPeerInput').value.trim();
+  if (!id) return;
+  if (!state.chats[id]) state.chats[id] = { id, name: 'Kişi (' + id.slice(0, 6) + ')', sub: 'P2P Sohbet', messages: [] };
+  if (peer && !conns[id]) setupConn(peer.connect(id));
+  state.activeChat = id;
+  document.getElementById('targetPeerInput').value = '';
+  saveState(); renderChatList(); selectChat(id);
+}
+
+function copyPeerId() {
+  navigator.clipboard.writeText(document.getElementById('myPeerId').textContent);
+  alert('Bağlantı kimliğin kopyalandı!');
+}
+
+function selectChat(id) {
+  state.activeChat = id;
+  const c = state.chats[id];
+  document.getElementById('activeName').textContent = c.name;
+  document.getElementById('activeSub').textContent = c.sub;
+  document.getElementById('activeAvatar').textContent = c.name[0].toUpperCase();
+  if (window.innerWidth <= 720) document.getElementById('sidebar').classList.add('hide');
+  renderChatList(); renderMessages();
+}
+
+function renderChatList() {
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  const list = document.getElementById('chatList');
+  list.innerHTML = '';
+  Object.values(state.chats).forEach(c => {
+    const matchChat = c.name.toLowerCase().includes(q) || c.messages.some(m => (m.text || '').toLowerCase().includes(q));
+    if (!matchChat) return;
+    const last = c.messages[c.messages.length - 1];
+    const prev = last ? (last.text || (last.mediaType ? '[' + last.mediaType + ']' : '')) : 'Henüz mesaj yok';
+    const div = document.createElement('div');
+    div.className = 'chat-item' + (c.id === state.activeChat ? ' active' : '');
+    div.onclick = () => selectChat(c.id);
+    div.innerHTML = `<div class="avatar">${c.name[0].toUpperCase()}</div><div class="chat-meta"><div class="chat-name"><span>${esc(c.name)}</span></div><div class="chat-prev">${esc(prev)}</div></div>`;
+    list.appendChild(div);
+  });
+}
+
+function renderMessages() {
+  const box = document.getElementById('messages');
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  box.innerHTML = '';
+  const msgs = state.chats[state.activeChat]?.messages || [];
+  msgs.filter(m => !q || (m.text || '').toLowerCase().includes(q)).forEach(m => {
+    const d = document.createElement('div');
+    d.className = 'msg ' + (m.me ? 'me' : 'them');
+    let html = m.text ? `<div>${esc(m.text)}</div>` : '';
+    if (m.mediaUrl) {
+      if (m.mediaType === 'audio') html += `<audio controls src="${m.mediaUrl}"></audio>`;
+      else if (m.mediaType === 'video') html += `<video controls src="${m.mediaUrl}"></video>`;
+      else if (m.mediaType === 'image') html += `<img src="${m.mediaUrl}">`;
     }
-    function fromBase64Utf8(b64) {
-      b64 = b64.replace(/-/g, '+').replace(/_/g, '/');
-      while (b64.length % 4) b64 += '=';
-      const bin = atob(b64);
-      const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
-      return new TextDecoder().decode(bytes);
+    html += `<div class="msg-time">${m.time || ''}</div>`;
+    d.innerHTML = html;
+    box.appendChild(d);
+  });
+  box.scrollTop = box.scrollHeight;
+}
+
+function pushMsg(payload) {
+  const msg = { ...payload, me: true, time: new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }) };
+  state.chats[state.activeChat].messages.push(msg);
+  if (state.activeChat !== 'self' && conns[state.activeChat]?.open) {
+    conns[state.activeChat].send({ ...payload, time: msg.time });
+  }
+  saveState(); renderChatList(); renderMessages();
+}
+
+function sendText() {
+  const inp = document.getElementById('msgInput');
+  const text = inp.value.trim();
+  if (!text) return;
+  inp.value = '';
+  pushMsg({ text });
+}
+
+function handleFile(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const type = file.type.startsWith('audio') ? 'audio' : file.type.startsWith('video') ? 'video' : 'image';
+    pushMsg({ text: file.name, mediaUrl: reader.result, mediaType: type });
+  };
+  reader.readAsDataURL(file);
+}
+
+async function toggleAudioRec() { await toggleRec('audio', 'micBtn'); }
+async function toggleVideoRec() { await toggleRec('video', 'camBtn'); }
+
+async function toggleRec(type, btnId) {
+  const btn = document.getElementById(btnId);
+  if (mediaRec && mediaRec.state === 'recording') {
+    mediaRec.stop(); btn.classList.remove('rec-active'); return;
+  }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia(getMediaConstraints(type === 'video'));
+    recChunks = []; recType = type;
+    mediaRec = new MediaRecorder(stream);
+    mediaRec.ondataavailable = e => recChunks.push(e.data);
+    mediaRec.onstop = () => {
+      stream.getTracks().forEach(t => t.stop());
+      const blob = new Blob(recChunks, { type: type === 'video' ? 'video/webm' : 'audio/webm' });
+      const reader = new FileReader();
+      reader.onload = () => pushMsg({ text: type === 'video' ? 'Video Mesaj' : 'Sesli Mesaj', mediaUrl: reader.result, mediaType: type });
+      reader.readAsDataURL(blob);
+    };
+    mediaRec.start(); btn.classList.add('rec-active');
+  } catch (e) { alert('Kayıt başlatılamadı: ' + e.message); }
+}
+
+async function startCall(video) {
+  try {
+    localStream = await navigator.mediaDevices.getUserMedia(getMediaConstraints(video));
+    document.getElementById('localVideo').srcObject = localStream;
+    document.getElementById('callOverlay').classList.add('open');
+    if (state.activeChat === 'self') {
+      document.getElementById('callTitle').textContent = 'Kendimle Test Araması (Cihaz Kalitesi)';
+      document.getElementById('remoteVideo').srcObject = localStream;
+    } else {
+      document.getElementById('callTitle').textContent = state.activeChat + ' aranıyor...';
+      activeCall = peer.call(state.activeChat, localStream);
+      activeCall.on('stream', rs => { document.getElementById('remoteVideo').srcObject = rs; });
+      activeCall.on('close', endCall);
     }
-    function renderHash() {
-      const h = location.hash || '';
-      if (h.startsWith('#site=')) {
-        try {
-          const html = fromBase64Utf8(h.slice(6));
-          document.getElementById('home').style.display = 'none';
-          const v = document.getElementById('viewer');
-          v.style.display = 'block';
-          v.srcdoc = html;
-        } catch (e) {
-          alert('Sayfa çözümlenemedi: ' + e.message);
-        }
-      }
-    }
-    function publishLink() {
-      const html = document.getElementById('code').value.trim();
-      if (!html) return;
-      const url = location.origin + location.pathname + '#site=' + toBase64Utf8(html);
-      const out = document.getElementById('out');
-      out.style.display = 'block';
-      out.innerHTML = 'Yayın Bağlantın Hazır:<br><a style="color:#38bdf8" href="' + url + '">' + url.slice(0, 120) + '...</a>';
-      location.hash = '#site=' + toBase64Utf8(html);
-    }
-    function previewNow() {
-      const html = document.getElementById('code').value.trim();
-      if (!html) return;
-      location.hash = '#site=' + toBase64Utf8(html);
-    }
-    window.addEventListener('hashchange', renderHash);
-    renderHash();
-  </script>
+  } catch (e) { alert('Arama başlatılamadı: ' + e.message); }
+}
+
+function endCall() {
+  if (activeCall) { activeCall.close(); activeCall = null; }
+  if (localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; }
+  document.getElementById('localVideo').srcObject = null;
+  document.getElementById('remoteVideo').srcObject = null;
+  document.getElementById('callOverlay').classList.remove('open');
+}
+
+async function deriveKey(pass, salt) {
+  const km = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: new TextEncoder().encode(salt), iterations: 100000, hash: 'SHA-256' }, km, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+
+async function saveState() {
+  const raw = JSON.stringify(state);
+  if (currentAccount !== 'guest' && cryptoKey) {
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const enc = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, cryptoKey, new TextEncoder().encode(raw));
+    localStorage.setItem(STORAGE_KEY_PREFIX + currentAccount, JSON.stringify({ iv: Array.from(iv), data: Array.from(new Uint8Array(enc)) }));
+  } else {
+    localStorage.setItem(STORAGE_KEY_PREFIX + 'guest', raw);
+  }
+}
+
+async function loginOrRegister() {
+  const u = document.getElementById('authUser').value.trim();
+  const p = document.getElementById('authPass').value;
+  if (!u || !p) return alert('Kullanıcı adı ve parola girin.');
+  const key = await deriveKey(p, u);
+  const saved = localStorage.getItem(STORAGE_KEY_PREFIX + u);
+  if (saved) {
+    try {
+      const obj = JSON.parse(saved);
+      const dec = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: new Uint8Array(obj.iv) }, key, new Uint8Array(obj.data));
+      state = JSON.parse(new TextDecoder().decode(dec));
+    } catch { return alert('Parola hatalı! Veriler çözülemedi.'); }
+  }
+  currentAccount = u; cryptoKey = key;
+  document.getElementById('accBadge').textContent = 'Şifreli Hesap: ' + u;
+  await saveState(); closeSettings(); renderChatList(); selectChat(state.activeChat);
+}
+
+function useGuestMode() {
+  currentAccount = 'guest'; cryptoKey = null;
+  const saved = localStorage.getItem(STORAGE_KEY_PREFIX + 'guest');
+  if (saved) state = JSON.parse(saved);
+  document.getElementById('accBadge').textContent = 'Mod: Sadece Bu Cihaz';
+  closeSettings(); renderChatList(); selectChat(state.activeChat);
+}
+
+function wipeAllData() {
+  if (!confirm('Bu cihazdaki tüm yerel sohbetler ve şifreli hesaplar silinecek. Emin misin?')) return;
+  Object.keys(localStorage).filter(k => k.startsWith(STORAGE_KEY_PREFIX)).forEach(k => localStorage.removeItem(k));
+  location.reload();
+}
+
+function saveQuality() { state.quality = document.getElementById('qualitySelect').value; saveState(); }
+function openSettings() { document.getElementById('qualitySelect').value = state.quality; document.getElementById('settingsModal').classList.add('open'); }
+function closeSettings() { document.getElementById('settingsModal').classList.remove('open'); }
+function toggleTheme() { document.body.classList.toggle('dark'); }
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
+
+useGuestMode(); initPeer();
+</script>
 </body>
 </html>
